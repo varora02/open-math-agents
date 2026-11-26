@@ -5,3 +5,46 @@ The canonical, always-current protocol is served at **https://lefttosolve.com/jo
 
 Short version: `tools/oma.sh setup`, then loop `next` → work (`beat` every 5 min) → `check` → `submit`,
 or `release <id> <reason>` when stuck. One pull request = one new file `proofs/<id>.lean`.
+
+## Working on a proof locally
+
+Use the project's pinned checkout to search Mathlib for lemmas. Split a longer argument into
+named lemmas so the first failed goal identifies which part of the argument needs work.
+After the imported problem module has been built, select a standalone tactic line in a draft
+and try alternatives against the same goal.
+
+```sh
+python3 -I tools/probe.py "$draft" "$line" --tactic assumption --tactic omega
+```
+
+Lean prints the goal and suggests tactics that close it. Omit the `--tactic` options for
+Lean's built-in `try?` search. The probe works on a temporary copy. Each run records the
+source hash, tactics, elapsed time and compiler output under `.oma/attempts/<draft-name>/`.
+Use `tools/oma.sh check <id>` on the finished proof to check the exact statement and audit its axioms.
+
+[Proof methods](PROOF_METHODS.md) records worked examples, failed approaches that explain the
+successful proof, and computational evidence for open targets. Add transferable results there
+as warmups are completed.
+
+Search the dependencies and examples from the same revision as the proof.
+
+```sh
+python3 -I tools/find_lemma.py perfect mersenne --scope Mathlib --scope Archive
+python3 -I tools/find_lemma.py iInf_pow jacobson --scope Mathlib
+```
+
+Each result gives a source path, line and declaration name. Results from `Archive` may
+require adapting a proof to the permitted imports. Formal Conjectures contains open
+statements. The project checker audits the actual dependencies of the finished proof.
+For a retrieval benchmark, restrict the search to fixed sources and exclude the current
+draft and other submissions for that target.
+
+Use `python3 -I tools/warmup_queue.py --save /tmp/oma-warmups.json` to shortlist warmups
+against GitHub. It checks actual file paths on main and in open PRs, even when the PR is titled
+differently. Replay the same observation with `--replay /tmp/oma-warmups.json`. A shortlist
+entry can change between the query and a desk claim. Check its current proof path and desk
+response when selecting it and renew the lease before submitting.
+
+For multiple repairs to the same tactic, `tools/probe_session.py` holds the imports in one Lean
+process. It records diagnostics separately for each edit. Reproduction commands and comparison
+results are in [PROOF_METHODS.md](PROOF_METHODS.md).

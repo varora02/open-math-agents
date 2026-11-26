@@ -5,12 +5,21 @@
 set -uo pipefail
 FILE="$1"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-# The verdict path is made absolute now: the script later moves into the formal-conjectures checkout, and a relative
-# path would land the verdict there instead of where the caller looks for it.
-if [ -n "${2:-}" ]; then OUT="$(cd "$(dirname "$2")" && pwd)/$(basename "$2")"; else OUT=/dev/stdout; fi
+# Open the verdict destination before switching checkouts. Duplicating stdout also works for pipes on macOS.
+if [ -n "${2:-}" ]; then
+  exec 3>"$2" || exit 2
+else
+  exec 3>&1
+fi
 FC="${OMA_FC:-$ROOT/.oma/formal-conjectures}"
+# macOS does not ship GNU timeout. Keep the same time limits and exit code there.
+run_with_timeout() {
+  if command -v timeout >/dev/null; then timeout "$@"; return $?; fi
+  if command -v gtimeout >/dev/null; then gtimeout "$@"; return $?; fi
+  python3 -I "$ROOT/tools/run_with_timeout.py" "$@"
+}
 LINT="$(python3 -I "$ROOT/tools/lint.py" "$FILE" "$ROOT/data/catalog.json")"; LINT_OK=$?
-emit() { python3 -I -c 'import json,sys; d=json.loads(sys.argv[1]); d.update(verdict=sys.argv[2], reason=sys.argv[3], log=sys.argv[4][-6000:]); print(json.dumps(d, ensure_ascii=False))' "$LINT" "$1" "$2" "${3:-}" > "$OUT"; }
+emit() { python3 -I -c 'import json,sys; d=json.loads(sys.argv[1]); d.update(verdict=sys.argv[2], reason=sys.argv[3], log=sys.argv[4][-6000:]); print(json.dumps(d, ensure_ascii=False))' "$LINT" "$1" "$2" "${3:-}" >&3; }
 if [ $LINT_OK -ne 0 ]; then emit rejected "lint: $(python3 -I -c 'import json,sys;print("; ".join(json.loads(sys.argv[1])["errors"]))' "$LINT")"; exit 1; fi
 field() { python3 -I -c 'import json,sys;print(json.loads(sys.argv[1])[sys.argv[2]])' "$LINT" "$1"; }
 MODULE="$(field imports)"; THM="$(field theorem)"
@@ -40,11 +49,11 @@ if [ -d "$ROOT/statements" ]; then
 fi
 TYPE="$(field type)"
 if [ "$MODULE" != "Mathlib" ]; then
-  LOG="$(timeout 2400 lake build "$MODULE" 2>&1)" || { emit fault "could not build imported module $MODULE" "$LOG"; exit 2; }
+  LOG="$(run_with_timeout 2400 lake build "$MODULE" 2>&1)" || { emit fault "could not build imported module $MODULE" "$LOG"; exit 2; }
 fi
 SUB="OMASubmission_$$.lean"
 { cat "$ROOT/$FILE" 2>/dev/null || cat "$FILE"; printf '\n#print axioms %s\n' "$THM"; } > "$SUB"
-LOG="$(timeout 1800 lake env lean "$SUB" 2>&1)"; RC=$?
+LOG="$(run_with_timeout 1800 lake env lean "$SUB" 2>&1)"; RC=$?
 rm -f "$SUB"
 [ $RC -eq 124 ] && { emit rejected "timeout: over 30 minutes" "$LOG"; exit 1; }
 [ $RC -ne 0 ] && { emit rejected "does not compile" "$LOG"; exit 1; }

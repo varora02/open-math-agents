@@ -3,6 +3,7 @@
     python3 -I experiments/graph_spectrum.py --cycle 6
     python3 -I experiments/graph_spectrum.py --graph graph.json
     python3 -I experiments/graph_spectrum.py --self-check
+    python3 -I experiments/graph_spectrum.py --find-gap 4
 
 Graph JSON has the form {"vertices": 3, "edges": [[0, 1]]}. Isolated
 vertices count. Use --graph - for standard input. Polynomial coefficient
@@ -163,16 +164,73 @@ def self_check():
             "characteristic_oracle": "Leibniz expansion", "inertia_oracle": "rational congruence"}
 
 
+
+def connected_bipartite(adjacency):
+    if not adjacency:
+        return False
+    colors = {0: False}
+    stack = [0]
+    while stack:
+        vertex = stack.pop()
+        for neighbor in adjacency[vertex]:
+            if neighbor not in colors:
+                colors[neighbor] = not colors[vertex]
+                stack.append(neighbor)
+            elif colors[vertex] == colors[neighbor]:
+                return False
+    return len(colors) == len(adjacency)
+
+
+def find_gap(max_order):
+    """Find a smallest connected bipartite graph with α strictly below the inertia bound."""
+    if max_order < 0:
+        raise ValueError("maximum order must be nonnegative")
+    visited, eligible = 0, 0
+    for n in range(max_order + 1):
+        pairs = list(combinations(range(n), 2))
+        for mask in range(1 << len(pairs)):
+            visited += 1
+            edges = [edge for bit, edge in enumerate(pairs) if mask & (1 << bit)]
+            adjacency = neighbors({"vertices": n, "edges": edges})
+            if not connected_bipartite(adjacency):
+                continue
+            eligible += 1
+            independent = next(vertices for size in range(n, -1, -1)
+                               for vertices in combinations(range(n), size)
+                               if all(v not in adjacency[u] for u, v in combinations(vertices, 2)))
+            data = spectrum(adjacency)
+            if data["cvetkovic"] == len(independent):
+                continue
+            if data["cvetkovic"] < len(independent):
+                raise ArithmeticError("computed inertia bound is smaller than an independent set")
+            # A matching of k edges proves every independent set has at most n-k vertices.
+            # For a bipartite graph such a matching attains n-alpha (König's theorem).
+            matching = next(m for m in combinations(edges, n - len(independent))
+                            if len({u for edge in m for u in edge}) == 2 * len(m))
+            if (permutation_charpoly(adjacency) != data["charpoly_desc"] or
+                congruence_inertia(adjacency) != root_signs(data["charpoly_desc"])):
+                raise ArithmeticError("independent spectral checks disagree")
+            return {"examined": visited, "connected_bipartite_examined": eligible, "witness": {
+                    "vertices": n, "edges": edges, "independent_set": independent,
+                    "matching_upper_bound_witness": matching, "alpha": len(independent),
+                    "spectrum": data}, "all_smaller_orders_exhausted": True}
+    return {"examined": visited, "connected_bipartite_examined": eligible,
+            "max_order_exhausted": max_order, "witness": None}
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--cycle", type=int, metavar="N")
     source.add_argument("--graph", type=argparse.FileType("r", encoding="utf-8"), metavar="FILE")
     source.add_argument("--self-check", action="store_true")
+    source.add_argument("--find-gap", type=int, metavar="MAX_ORDER",
+                        help="find a smallest connected bipartite graph with slack in the inertia bound")
     args = parser.parse_args()
     try:
         if args.self_check:
             result = self_check()
+        elif args.find_gap is not None:
+            result = find_gap(args.find_gap)
         elif args.cycle is not None:
             result = spectrum(cycle(args.cycle))
         else:

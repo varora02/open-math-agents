@@ -112,3 +112,56 @@ At 18:18 Eastern on November 26, a scan of 171 open PRs and the upstream tree fo
 have active leases on a candidate. During this batch, the six-cycle and Ramsey lower bound
 were covered by [#427](https://github.com/GuillaumeBAUD-coder/open-math-agents/pull/427)
 and [#458](https://github.com/GuillaumeBAUD-coder/open-math-agents/pull/458).
+
+
+The desk returned `already_solved` for the Erdős 999 easy direction even though its exact
+proof path was absent from the scanned tree and the open-PR file list. A full catalogue
+status therefore requires a direct desk check. For a private experiment, a solved target
+can be frozen at the pinned source, with upstream proof files excluded from retrieval.
+
+## Searching for counterexamples with verifiable witnesses
+
+The equality case of a bound on a few example graphs can suggest a false generalization.
+Running `python3 -I experiments/graph_spectrum.py --find-gap 4` asks whether a connected
+bipartite graph can have independence number strictly below its Cvetković bound.
+There is no such graph through three vertices. The first witness is the four-cycle,
+with bipartition {0, 1}, {2, 3}. Its two nonadjacent vertices 0 and 1 certify a lower
+bound of 2. The disjoint edges 0–2 and 1–3 cover all vertices and certify the matching
+upper bound of 2. The spectrum −2, 0, 0, 2 gives inertia bound 3. The search checks
+both the characteristic polynomial and the inertia by an independent method on the witness.
+Use this approach on a proposed strengthening of an open problem when both quantities
+can be evaluated exactly on small instances.
+
+## Preparing a private proof benchmark
+
+`python3 -I tools/prepare_holdout.py TARGET NEW_DIRECTORY --ref REVISION` copies the same
+catalogue, official lint, checker and empty proof skeleton into independent baseline and
+harness directories. It reads the checker, linter and catalogue from Git and supplies the portable timeout command in each arm. The manifest records the
+revisions and hashes. Point each arm at the same pinned dependency checkout with `OMA_FC`.
+Run `PATH="$PWD/bin:$PATH" tools/check.sh proofs/TARGET.lean verdict.json` from inside that arm.
+Keep the published solution out of search and record candidate versions, elapsed time,
+the final axiom verdict, and any exposure to reference material.
+
+The ordinal Ramsey trial surfaced a lexical search failure. The query
+`one_lt_mk nontrivial` returned no literal match. Searching neighboring Cardinal
+declarations by hand located `Cardinal.one_lt_iff_nontrivial`. A subsequent change
+added `--related`, which splits Lean identifiers and permits one missing token after
+literal search fails. Replaying the exact query ranked that lemma first. This is a
+regression test for the observed miss; it contributed no speedup to the original trial.
+
+## Turning spectral candidates into Lean proofs
+
+`python3 -I experiments/graph_certificate.py --cycle 6 > /tmp/CycleSix.lean` emits an
+independent Lean proof script. Run `lake env lean /tmp/CycleSix.lean` from the pinned
+Formal Conjectures checkout. For an integral spectrum, Python constructs rational matrices
+P and Q whose products satisfy `P*Q = A` and `Q*P = diagonal d`. Lean checks both products
+and applies `Matrix.charpoly_mul_comm`. The cycle mode identifies A with Mathlib's own
+`cycleGraph` adjacency matrix. For spectra with irrational roots, the generator proves the
+polynomial by determinant expansion. Its cost increases with graph size.
+
+The pinned kernel accepted generated certificates for C4, C6, K3, P3 and the empty cycle.
+A negative control replaced the actual P3 polynomial with x³−3x; Lean rejected it.
+The four-cycle example also has an end-to-end [Lean proof](experiments/CycleFourIndependence.lean)
+that its independence number is strictly less than its Cvetković bound. It uses the
+project's actual definitions of both graph invariants. The final strict inequality passed
+the transitive axiom audit with the catalogue's three permitted axioms.

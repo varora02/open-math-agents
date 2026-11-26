@@ -43,8 +43,15 @@ Use `python3 -I tools/warmup_queue.py --save /tmp/oma-warmups.json` to shortlist
 against GitHub. It checks actual file paths on main and in open PRs, even when the PR is titled
 differently. Replay the same observation with `--replay /tmp/oma-warmups.json`. A shortlist
 entry can change between the query and a desk claim. Check its current proof path and desk
-response when selecting it and renew the lease before submitting.
+response when selecting it and renew the lease before submitting. To watch a claimed target
+while Lean runs, use `python3 -I tools/warmup_queue.py --target ID --watch 60`. It prints
+fresh observations until a proof appears on main or an open PR changes the same path. A network
+error ends the watcher visibly. A file-based snapshot cannot establish desk eligibility.
 
 For multiple repairs to the same tactic, `tools/probe_session.py` holds the imports in one Lean
 process. It records diagnostics separately for each edit. Reproduction commands and comparison
 results are in [PROOF_METHODS.md](PROOF_METHODS.md).
+
+For a private comparison on an already-solved warmup, use `tools/prepare_holdout.py`
+with a frozen revision. For lemma names remembered approximately, pass `--related` to
+`tools/find_lemma.py`. It labels the result when it falls back to identifier tokens.

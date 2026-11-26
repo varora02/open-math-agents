@@ -1,0 +1,50 @@
+import FormalConjectures.ErdosProblems.«1171»
+
+/-! Transport the coloring across order types and then restrict its palette. -/
+
+open Ordinal
+
+universe u v
+
+private theorem palette {j k : ℕ} (hjk : j ≤ k)
+    (hk : OrdinalMultiColorRamsey.{u} (ω_ 1 ^ 2) (ω_ 1 * ω) 3 k) :
+    OrdinalMultiColorRamsey.{v} (ω_ 1 ^ 2) (ω_ 1 * ω) 3 j := by
+  classical
+  intro col
+  let U := ((Ordinal.omega.{u} 1 ^ 2).ToType)
+  let V := ((Ordinal.omega.{v} 1 ^ 2).ToType)
+  have htypeUV : lift.{v} (typeLT U) = lift.{u} (typeLT V) := by
+    simp [U, V, pow_two]
+  obtain ⟨r⟩ := (lift_type_eq.{u,v,0}).mp htypeUV
+  let e : U ≃o V := OrderIso.ofRelIsoLT r
+  have subiso (A : Set U) : A ≃o (e '' A) :=
+    { e.toEquiv.image A with map_rel_iff' := e.map_rel_iff }
+  obtain ⟨A, hmono, htype⟩ | ⟨i, A, hmono, hcard⟩ :=
+    hk (fun p => Fin.castLE (Nat.succ_le_succ hjk) (col (Sym2.map e p)))
+  · refine Or.inl ⟨e '' A, ?_, ?_⟩
+    · rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ hne
+      exact Fin.ext (congrArg Fin.val (hmono x hx y hy (fun h => hne (congrArg e h))))
+    · have he := (subiso A).toRelIsoLT.ordinal_lift_type_eq
+      apply lift_inj.{u,v}.mp
+      change lift.{u} (typeLT (e '' A)) = _
+      change lift.{v} (typeLT A) = lift.{u} (typeLT (e '' A)) at he
+      rw [← he, htype]
+      simp
+  · have htwo : 2 ≤ Cardinal.mk A := by rw [hcard]; norm_num
+    obtain ⟨a, b, hab⟩ := Cardinal.two_le_iff.mp htwo
+    have hval := congrArg Fin.val
+      (hmono a.val a.property b.val b.property (fun h => hab (Subtype.ext h)))
+    change (col s(e a.val, e b.val)).val = i.val + 1 at hval
+    have hi : i.val < j := by
+      have := (col s(e a.val, e b.val)).isLt
+      omega
+    refine Or.inr ⟨⟨i.val, hi⟩, e '' A, ?_, ?_⟩
+    · rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ hne
+      exact Fin.ext (congrArg Fin.val (hmono x hx y hy (fun h => hne (congrArg e h))))
+    · have he := (subiso A).toEquiv.lift_cardinal_eq
+      apply Cardinal.lift_inj.{u,v}.mp
+      rw [← he, hcard]
+      simp
+
+theorem OMA.solution : type_of% @Erdos1171.erdos_1171.variants.mono_k := by
+  exact palette

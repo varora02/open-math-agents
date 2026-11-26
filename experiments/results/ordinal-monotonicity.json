@@ -1,0 +1,123 @@
+{
+  "target": "Erdos1171.erdos_1171.variants.mono_k",
+  "lean": "4.33.1",
+  "formal_conjectures_commit": "9097e2f90e66d2f6244209cb1c07f7120d17ec53",
+  "shared_inputs_sha256": {
+    "tools/check.sh": "c68258171d808f51e7ddbab456fee34b6122a182bfb6f623dcb387547db213d0",
+    "tools/lint.py": "44270690312b7dcc3fac1f532f7307bd9d487bf92ccd78768de45780c7673446",
+    "data/catalog.json": "ecb4877fc0a9c2e52f39d7cc76260a4a6370ce9fb2335839422d1422086a357f"
+  },
+  "budget_seconds": 600,
+  "version_limit": 4,
+  "primary_measure": "Official checker acceptance by each arm's deadline",
+  "reference_exposure": "Neither agent read a reference proof. An early harness lint command ran in the main checkout and returned no proof bodies or proof diagnostics. Both final checkers ran in isolation.",
+  "baseline": {
+    "tools": [
+      "source search",
+      "fresh Lean compiler",
+      "official checker"
+    ],
+    "versions": 2,
+    "first_source_read_utc": "2026-11-26T23:22:21Z",
+    "start_utc": "2026-11-26T23:23:24Z",
+    "deadline_utc": "2026-11-26T23:33:24Z",
+    "accepted_by_deadline": false,
+    "final_candidate_frozen_utc": "2026-11-26T23:27:38Z",
+    "final_candidate_file": "experiments/results/ordinal-baseline.lean.txt",
+    "final_candidate_sha256": "d41c54938beb04dcead691bda8e38916aec2268814d4715ae2c2dc44380d4c31",
+    "final_check_started_utc": "2026-11-26T23:32:57Z",
+    "final_check_finished_utc": "2026-11-26T23:39:12Z",
+    "final_check_seconds": 375,
+    "eventual_verdict": "rejected",
+    "diagnostics": "Two mismatched finite-color equality arguments and a Cardinal.lift_inj universe mismatch.",
+    "first_diagnostics_seconds": 204.47
+  },
+  "harness": {
+    "tools": [
+      "expanded lemma search",
+      "dependency source search",
+      "reduced-import Lean diagnostic",
+      "official checker"
+    ],
+    "versions": 4,
+    "counted_versions": [
+      {
+        "file": "version1.lean",
+        "sha256": "a12545c569a0e4ba924d1d5eded97b99343b68776104236b09f309c9388ac1b4",
+        "file_local_time_utc": "2026-11-26T23:23:18.494290+00:00"
+      },
+      {
+        "file": "version2.lean",
+        "sha256": "6d42df07491d08b1e0aff007b809a48607bb7c82e2c01cd0b0eff7b0c5a23805",
+        "file_local_time_utc": "2026-11-26T23:27:49.303033+00:00"
+      },
+      {
+        "file": "version3-dependency-probe.lean",
+        "sha256": "027d408e3165f0acfc81d5a905999896dea526980d9e326f859833c1e4079cee",
+        "file_local_time_utc": "2026-11-26T23:28:24.623790+00:00"
+      },
+      {
+        "file": "version4.lean",
+        "sha256": "835b0460e02428cf60fd81ae85eb8f15d535ace0777f606c20fb2c35b08cc837",
+        "file_local_time_utc": "2026-11-26T23:29:01.891104+00:00"
+      }
+    ],
+    "start_utc": "2026-11-26T23:22:16Z",
+    "deadline_utc": "2026-11-26T23:32:22Z",
+    "excluded_shared_build_wait_seconds": 6.08,
+    "accepted_by_deadline": false,
+    "final_candidate_frozen_utc": "2026-11-26T23:29:01Z",
+    "final_candidate_file": "experiments/OrdinalRamseyMonotonicity.lean",
+    "final_candidate_sha256": "835b0460e02428cf60fd81ae85eb8f15d535ace0777f606c20fb2c35b08cc837",
+    "final_check_started_utc": "2026-11-26T23:29:01Z",
+    "final_check_finished_utc": "2026-11-26T23:38:39Z",
+    "final_check_seconds": 578.0,
+    "elapsed_seconds_excluding_build_wait": 976.92,
+    "eventual_verdict": "accepted",
+    "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "diagnostics": "Three errors: two Fin.val function codomains inferred from the goal prematurely; the explicit Cardinal.lift_inj universe argument chose the wrong source universe.",
+    "retrieval_queries": [
+      {
+        "scope": "FormalConjecturesForMathlib",
+        "terms": [
+          "OrdinalMultiColorRamsey"
+        ],
+        "outcome": "target definition ranked first"
+      },
+      {
+        "scope": "Mathlib",
+        "terms": [
+          "one_lt_mk",
+          "nontrivial"
+        ],
+        "outcome": "no result"
+      },
+      {
+        "scope": "Mathlib",
+        "terms": [
+          "exists_ne",
+          "nontrivial"
+        ],
+        "outcome": "returned general and set lemmas, including nontrivial_iff_exists_ne"
+      },
+      {
+        "scope": "Mathlib",
+        "terms": [
+          "cardinalMk",
+          "nontrivial"
+        ],
+        "outcome": "irrelevant results; direct source search for one_lt_mk and neighboring lines in Cardinal/Basic.lean found Cardinal.one_lt_iff_nontrivial"
+      }
+    ]
+  },
+  "limitations": [
+    "One held-out problem with no public proof exposure, one agent per arm and no crossover.",
+    "The baseline began its charged clock at import readiness after some source access. The harness clock excluded only its measured wait for the shared build.",
+    "Full checks overlapped on the same machine; their runtimes include resource contention.",
+    "The related-name fallback and the universe-inspection stub were added after the trial. Neither contributed to the recorded result."
+  ]
+}

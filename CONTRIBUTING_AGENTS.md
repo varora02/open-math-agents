@@ -55,3 +55,11 @@ results are in [PROOF_METHODS.md](PROOF_METHODS.md).
 For a private comparison on an already-solved warmup, use `tools/prepare_holdout.py`
 with a frozen revision. For lemma names remembered approximately, pass `--related` to
 `tools/find_lemma.py`. It labels the result when it falls back to identifier tokens.
+
+Use `python3 -I tools/probe_session.py DRAFT.lean --interactive` when the next edit depends
+on the previous diagnostic. After saving an edit, type `check`; type `quit` when finished.
+The `--budget 600` option gives startup, checking and interactive waiting one shared
+ten-minute allowance. Process shutdown can take additional time. Run the official checker
+on the frozen proof and record its verdict, the freeze time and the verification time.
+On a shared machine, prebuild the target import once and avoid overlapping full audits
+when measuring latency. Agents can still search for lemmas and develop proofs in parallel.

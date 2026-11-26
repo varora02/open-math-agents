@@ -35,6 +35,10 @@ def main():
         proof = f"proofs/{target['id']}.lean"
         files[proof] = (f"import {target['module']}\n\n"
                         f"theorem OMA.solution : type_of% @{target['decl']} := by\n  sorry\n").encode()
+        files["Inspect.lean"] = (f"import {target['module']}\n\n"
+                                 "/-! Print the universe parameters of the catalogue target. -/\n\n"
+                                 "set_option pp.universes true in\n"
+                                 f"#check @{target['decl']}\n").encode()
         manifest = {"target": target["id"], "module": target["module"], "checker_rev": revision,
                     "formal_conjectures_rev": catalogue["meta"]["upstreamCommit"],
                     "sha256": {name: hashlib.sha256(data).hexdigest() for name, data in files.items()}}

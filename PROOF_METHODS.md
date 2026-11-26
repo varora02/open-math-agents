@@ -12,7 +12,7 @@ The catalogue distinguishes textbook results, finite tests and helper lemmas und
 
 For the converse, consider an injective run from n+1 through n+k. Apply the repetition hypothesis at the larger of n+1 and the threshold where the hypothesis starts. If the whole interval fit inside the run, the two equal values would contradict injectivity. This also bounds runs that started before the threshold.
 
-**Lean detail.** Annotate a run length as `k : ℕ` when forming the set whose supremum defines F. The draft failed when Lean inferred a real index from an inequality. Express the endpoint comparison as `(n : ℝ) + (k : ℝ) ≤ x` and keep the discrete interval in ℕ. [Proof](proofs/Erdos945.erdos_945.variants.equivalence.lean)
+**Lean detail.** Annotate a run length as `k : ℕ` when forming the set whose supremum defines F. The draft failed when Lean inferred a real index from an inequality. Express the endpoint comparison as `(n : ℝ) + (k : ℝ) ≤ x` and keep the discrete interval in ℕ.
 
 ## Recognizing a theorem stated for modules
 
@@ -24,7 +24,7 @@ For the converse, consider an injective run from n+1 through n+k. Apply the repe
 simpa only [smul_eq_mul, ← Ideal.one_eq_top, mul_one] using h
 ```
 
-The same pattern is worth trying when an ideal identity appears in Mathlib with an extra action on the whole ring. [Proof](proofs/Jacobson.jacobson_conjecture_of_comm_ring.lean)
+The same pattern applies when a Mathlib ideal identity contains an extra action on the whole ring.
 
 ## Checking a conjecture on finite inputs
 
@@ -165,3 +165,77 @@ The four-cycle example also has an end-to-end [Lean proof](experiments/CycleFour
 that its independence number is strictly less than its Cvetković bound. It uses the
 project's actual definitions of both graph invariants. The final strict inequality passed
 the transitive axiom audit with the catalogue's three permitted axioms.
+
+## Responding to diagnostics while Lean remains open
+
+For a repair spanning several lines, start `tools/probe_session.py DRAFT.lean --interactive`
+with Python. Save the edited sketch and enter `check` at the prompt. The probe sends the changed
+range to the existing Lean process and logs a new source hash, time and diagnostics for that
+version. Enter `quit` to finish. On a multiline Unicode/CRLF regression, the first check found
+an error, the repair elaborated in 0.244 seconds, and deliberately restoring the error produced
+a diagnostic at the correct line in 0.207 seconds. The checker also recognized an unchanged
+file without rerunning Lean.
+
+When an ordinal or cardinal theorem looks homogeneous in the catalogue text, inspect its
+universe parameters. The prepared trial includes `Inspect.lean`, which asks Lean for the
+original declaration with universe printing enabled. Check whether two occurrences really
+share a universe before trying to reuse a coloring or a set from one occurrence in the other.
+
+## Two graph constructions that transfer to larger problems
+
+[RamseyMultipartite.lean](experiments/RamseyMultipartite.lean) proves a bound for every
+connected graph G on m+1 vertices and every natural k. The Ramsey number of K_(k+1) and
+G is at least k·m+1. Partition k·m vertices into k parts of size m. A clique in the
+between-part color injects into the k part labels. A connected copy of G in the other
+color must lie in one part, which is too small. The proof also supplies the finite Ramsey
+existence needed when the Ramsey number is defined using a natural-number infimum.
+The complete generic lemma passed the transitive kernel axiom audit. The catalogue checker
+also accepted its Erdős 1182 specialization. A sibling proof was inspected after the first
+draft, so this run counts as a training example.
+
+`python3 -I experiments/moser_spindle.py` verifies a seven-vertex Euclidean unit-distance
+construction with exact algebraic arithmetic. It checks all 21 unordered squared distances,
+finds exactly 11 unit edges, and checks that all 35 triples contain a unit edge. The pair
+A,B is independent, so the independence number is exactly 2. The result supplies the finite
+geometric obstruction used in the Erdős 1070 warmup. Extending it to m copies requires
+a disjoint family of translates and a formal sum of the per-copy cardinal bounds.
+
+[MoserSpindle.lean](experiments/MoserSpindle.lean) certifies the same geometric result in
+the real Euclidean plane. Each squared distance has the form `(p + q * √33) / 144` with
+integer coefficients. Squaring a proposed equality supplies a necessary integer identity
+that rules out the nonedges. Lean checks the unit edges, injectivity, edge count, triple
+condition and independent pair with the catalogue's permitted axioms.
+
+[CycleSixCvetkovic.lean](experiments/CycleSixCvetkovic.lean) takes the six-cycle
+certificate all the way through the catalogue checker. Lift its rational characteristic
+polynomial to the reals and count eigenvalues with their multiplicities. The three positive
+and three negative eigenvalues give the bound 3. The existing proof was visible before
+this calibration. It tests whether generated certificates transfer to the catalogue.
+
+## Held-out trial on ordinal Ramsey monotonicity
+
+Two agents independently attempted the Erdős 1171 assertion that a Ramsey property for
+`k` colors gives the property for `j ≤ k`. Each had ten minutes and at most four versions.
+The reference proof stayed hidden. The official checker, linter, catalogue and Lean
+dependencies matched byte-for-byte or by pinned revision in both arms.
+
+| Measure | Fresh Lean and source search | Harness-assisted |
+| --- | --- | --- |
+| Candidate versions | 2 | 4, including one reduced-import diagnostic |
+| Accepted by ten minutes | 0 | 0 |
+| Eventual verdict on the frozen candidate | Rejected, three compiler errors | Accepted, permitted axioms only |
+| Final official verification time on the shared machine | 375 s | 578 s |
+
+The harness-assisted proof was frozen 6 min 45 s after the agent started. It separates
+the palette inclusion from transport between the two universe levels hidden in the
+printed problem. A monochromatic set of three vertices contains a pair, whose edge
+certifies that the chosen color occurs in the smaller palette. An order isomorphism then
+carries the witness and preserves its order type and cardinality.
+
+A reduced-import compilation exposed the wrong universe argument and two type-inference
+errors before the final full audit. Several simultaneous Lean processes competed for
+memory; the arms also started their clocks at slightly different points during import
+preparation. Treat the result as one proof outcome, with no estimate of a general
+solve-rate or latency improvement. The post-trial universe inspector and relaxed lemma search
+can be evaluated on future problems. [Verified proof](experiments/OrdinalRamseyMonotonicity.lean)
+and [trial measurements](experiments/results/ordinal-monotonicity.json).
